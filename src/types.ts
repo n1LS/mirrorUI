@@ -17,7 +17,8 @@ export enum CommandType
     Palette = 0,
     Data = 1,
     Font = 2,
-    Key = 3
+    Key = 3,
+    Rect = 4,
 }
 
 export enum Key

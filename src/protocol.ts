@@ -58,6 +58,7 @@ export class Protocol
             case CommandType.Data:    return this.parseData();
             case CommandType.Palette: return this.parsePalette();
             case CommandType.Font:    return this.parseFont();
+            case CommandType.Rect:    return this.parseRect();
         }
         
         console.warn("Unknown packet", type);
@@ -133,6 +134,27 @@ export class Protocol
 
         const fontIndex = this.buffer[1];
         this.renderer.setAtlas(fontIndex);
+        this.buffer.splice(0, packetSize);
+
+        return true;
+    }
+
+    private parseRect(): boolean{
+        // type, 4x word, color
+        const packetSize = 1 + 8 + 1;
+
+        if (this.buffer.length < packetSize) {
+            return false;
+        }
+
+        var color = this.buffer[9];
+        const x = this.buffer[1] | (this.buffer[2] << 8);
+        const y = this.buffer[3] | (this.buffer[4] << 8);
+        const w = this.buffer[5] | (this.buffer[6] << 8);
+        const h = this.buffer[7] | (this.buffer[8] << 8);
+        
+        this.screen.fillRect(x, y, w, h, color);
+
         this.buffer.splice(0, packetSize);
 
         return true;

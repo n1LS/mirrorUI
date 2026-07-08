@@ -8,6 +8,14 @@
 
 import type { Cell } from "./types";
 
+export interface PixelRect {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    color: number;
+}
+
 export class MirrorScreen
 {
     readonly width = 32;
@@ -15,6 +23,10 @@ export class MirrorScreen
 
     readonly cells: Cell[];
     readonly dirty: boolean[];
+
+    // Pending pixel-space rectangles to be drawn directly onto the canvas,
+    // independent of the character grid. Consumed and cleared by the renderer.
+    readonly pendingRects: PixelRect[] = [];
 
     public constructor() {
         this.cells = new Array(this.width * this.height);
@@ -38,5 +50,9 @@ export class MirrorScreen
             cell.color = color;
             this.dirty[index] = true;
         }
+    }
+
+    public fillRect(x: number, y: number, w: number, h: number, color: number) {
+        this.pendingRects.push({ x, y, w, h, color });
     }
 }

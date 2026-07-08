@@ -110,8 +110,22 @@ export class Renderer
                 const bg = cell.color & 0x0f;
 
                 this.drawCell(x, y, cell.character, fg, bg);
+                this.screen.dirty[index] = false;
             }
         }
+
+        this.drawPendingRects();
+    }
+
+    private drawPendingRects() {
+        if (this.screen.pendingRects.length === 0) return;
+
+        for (const rect of this.screen.pendingRects) {
+            this.ctx.fillStyle = this.colorToCss(this.palette.colors[rect.color]);
+            this.ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
+        }
+
+        this.screen.pendingRects.length = 0;
     }
 
     private drawCell(x: number, y: number, character: number, fg: number, bg: number) {
