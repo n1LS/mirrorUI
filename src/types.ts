@@ -9,6 +9,7 @@
 export interface Cell
 {
     character: number;
+    font: number;
     color: number;
 }
 
@@ -16,9 +17,8 @@ export enum CommandType
 {
     Palette = 0,
     Data = 1,
-    Font = 2,
-    Key = 3,
-    Rect = 4,
+    Key = 2,
+    Rect = 3,
 }
 
 export enum Key

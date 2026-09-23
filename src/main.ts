@@ -14,7 +14,7 @@ import { Serial } from "./serial";
 import { Key } from "./types";
 import atlasSrc0 from "./assets/font_light.png";
 import atlasSrc1 from "./assets/font_bold.png";
-import atlasSrc2 from "./assets/font_block.png";
+import atlasSrc2 from "./assets/font_graphics.png";
 
 const screen = new MirrorScreen();
 const palette = new Palette();

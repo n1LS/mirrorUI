@@ -57,7 +57,6 @@ export class Protocol
         switch (type) {
             case CommandType.Data:    return this.parseData();
             case CommandType.Palette: return this.parsePalette();
-            case CommandType.Font:    return this.parseFont();
             case CommandType.Rect:    return this.parseRect();
         }
         
@@ -104,8 +103,8 @@ export class Protocol
             return false;
         }
         
-        // x + y + length + (length * 2) char/color blobs
-        const packetSize = 1 + 3 + length * 2 + 1;
+        // header + length + x + y + (length * 3) char/font/color blobs
+        const packetSize = 1 + 3 + length * 3;
 
         if (this.buffer.length < packetSize) {
             return false;
@@ -114,26 +113,12 @@ export class Protocol
         let offset = 4;
 
         for (let i = 0; i < length; ++i) {
-            var color = this.buffer[offset++];
+            const color = this.buffer[offset++];
+            const font = this.buffer[offset++];
             const character = this.buffer[offset++];
-            this.screen.setCell(x + i, y, character, color);
+            this.screen.setCell(x + i, y, character, font, color);
         }
 
-        this.buffer.splice(0, packetSize);
-
-        return true;
-    }
-
-
-    private parseFont(): boolean{
-        const packetSize = 1 + 1 + 1;
-
-        if (this.buffer.length < packetSize) {
-            return false;
-        }
-
-        const fontIndex = this.buffer[1];
-        this.renderer.setAtlas(fontIndex);
         this.buffer.splice(0, packetSize);
 
         return true;
