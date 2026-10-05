@@ -58,6 +58,7 @@ export class Protocol
             case CommandType.Data:    return this.parseData();
             case CommandType.Palette: return this.parsePalette();
             case CommandType.Rect:    return this.parseRect();
+            case CommandType.Key:     return this.parseKey();
         }
         
         console.warn("Unknown packet", type);
@@ -139,6 +140,25 @@ export class Protocol
         const h = this.buffer[7] | (this.buffer[8] << 8);
         
         this.screen.fillRect(x, y, w, h, color);
+
+        this.buffer.splice(0, packetSize);
+
+        return true;
+    }
+
+
+    private parseKey(): boolean{
+        // type, key, state
+        const packetSize = 1 + 1 + 1;
+
+        if (this.buffer.length < packetSize) {
+            return false;
+        }
+
+        const key = this.buffer[1];
+        const state = this.buffer[2];
+
+        this.screen.setKeyState(key, state);
 
         this.buffer.splice(0, packetSize);
 

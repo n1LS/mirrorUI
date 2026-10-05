@@ -6,7 +6,7 @@
  * This file is part of copingTracker/mirrorUI
  */
 
-import type { Cell } from "./types";
+import { Key, KeyState, type Cell } from "./types";
 
 export interface PixelRect {
     x: number;
@@ -27,6 +27,12 @@ export class MirrorScreen
     // Pending pixel-space rectangles to be drawn directly onto the canvas,
     // independent of the character grid. Consumed and cleared by the renderer.
     readonly pendingRects: PixelRect[] = [];
+
+    // Last reported state of each hardware key, as sent by the device.
+    readonly keyStates = new Map<Key, KeyState>();
+
+    // Invoked whenever a key state changes so the UI can reflect it.
+    public onKeyStateChange?: (key: Key, state: KeyState) => void;
 
     public constructor() {
         this.cells = new Array(this.width * this.height);
@@ -56,5 +62,12 @@ export class MirrorScreen
 
     public fillRect(x: number, y: number, w: number, h: number, color: number) {
         this.pendingRects.push({ x, y, w, h, color });
+    }
+
+    public setKeyState(key: Key, state: KeyState) {
+        if (this.keyStates.get(key) === state) return;
+
+        this.keyStates.set(key, state);
+        this.onKeyStateChange?.(key, state);
     }
 }

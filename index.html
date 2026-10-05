@@ -44,20 +44,48 @@
             background-color: #404040;
         }
 
-        #keypad, #helpLegend {
+        #helpLegend {
             display: flex;
             gap: 4px;
             color: white;
             font-size: 14px;
         }
 
+        /*
+         *  Up Play Edit
+         * Left Down Right Enter
+         *  Alt Nav
+         */
+        #keypad {
+            display: grid;
+            grid-template-columns: repeat(4, 40px);
+            grid-template-rows: repeat(3, 40px);
+            gap: 4px;
+        }
+
         #keypad button {
-            width: 50px;
-            height: 50px;
-            font-size: 12px;
+            width: 40px;
+            height: 40px;
+            font-size: 11px;
             text-align: center;
             padding: 0;
         }
+
+        #toolbar #keypad button.pressed {
+            background-color: #c0c0c0;
+            color: #101010;
+            border-color: #ffffff;
+        }
+
+        #keyUp    { grid-area: 1 / 2; }
+        #keyPlay  { grid-area: 1 / 3; }
+        #keyEdit  { grid-area: 1 / 4; }
+        #keyLeft  { grid-area: 2 / 1; }
+        #keyDown  { grid-area: 2 / 2; }
+        #keyRight { grid-area: 2 / 3; }
+        #keyEnter { grid-area: 2 / 4; }
+        #keyAlt   { grid-area: 3 / 2; }
+        #keyNav   { grid-area: 3 / 3; }
 
         #canvas-container {
             display: flex;

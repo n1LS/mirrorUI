@@ -11,7 +11,7 @@ import { Palette } from "./palette";
 import { Protocol } from "./protocol";
 import { Renderer } from "./renderer";
 import { Serial } from "./serial";
-import { Key } from "./types";
+import { Key, KeyState } from "./types";
 import atlasSrc0 from "./assets/font_light.png";
 import atlasSrc1 from "./assets/font_bold.png";
 import atlasSrc2 from "./assets/font_graphics.png";
@@ -105,6 +105,24 @@ const setupKeyButton = (id: string, key: Key) => {
             await protocol.sendKeyUp(key, serial);
         });
     }
+};
+
+const keyButtonIds: { [key in Key]: string } = {
+    [Key.Up]: "keyUp",
+    [Key.Left]: "keyLeft",
+    [Key.Down]: "keyDown",
+    [Key.Right]: "keyRight",
+    [Key.Alt]: "keyAlt",
+    [Key.Nav]: "keyNav",
+    [Key.Play]: "keyPlay",
+    [Key.Edit]: "keyEdit",
+    [Key.Enter]: "keyEnter"
+};
+
+// Highlight keypad buttons according to the key states reported by the device
+screen.onKeyStateChange = (key, state) => {
+    const btn = document.getElementById(keyButtonIds[key]);
+    btn?.classList.toggle("pressed", state === KeyState.Down);
 };
 
 setupKeyButton("keyUp", Key.Up);
