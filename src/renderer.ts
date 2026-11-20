@@ -45,7 +45,7 @@ export class Renderer
         this.applyScale();
     }
 
-    private applyScale() {
+    public applyScale() {
         const parent = this.canvas.parentElement;
 
         let scale = 1;

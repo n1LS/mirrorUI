@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "fonts": "node scripts/fetch-fonts.mjs",
+    "prebuild": "npm run fonts",
     "build": "tsc && vite build",
     "preview": "vite preview"
   },

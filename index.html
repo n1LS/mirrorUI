@@ -5,6 +5,10 @@
     <title>copingTracker :: mirrorUI</title>
 
     <style>
+        :root {
+            --legend-h: 28px;
+        }
+
         html,
         body {
             margin: 0;
@@ -13,6 +17,11 @@
             background-color: #101010;
             overflow: hidden;
             font-family: Arial, sans-serif;
+            user-select: none;
+        }
+
+        [hidden] {
+            display: none !important;
         }
 
         canvas {
@@ -22,33 +31,76 @@
             image-rendering: crisp-edges;
         }
 
-        #toolbar {
-            padding: 8px;
-            background-color: #202020;
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            align-items: center;
-        }
-
-        #toolbar button {
+        button {
             padding: 8px 16px;
             background-color: #303030;
             color: #fff;
             border: 1px solid #404040;
             cursor: pointer;
             font-size: 14px;
+            transition: background-color 0.15s ease, color 0.15s ease,
+                        border-color 0.15s ease, box-shadow 0.15s ease;
         }
 
-        #toolbar button:hover {
+        button:hover {
             background-color: #404040;
         }
 
-        #helpLegend {
+        /* Connect screen */
+        #connectView {
+            position: fixed;
+            inset: 0 0 var(--legend-h) 0;
             display: flex;
-            gap: 4px;
-            color: white;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            color: #fff;
+        }
+
+        #connectView h1 {
+            margin: 0;
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        #connectView h1 small {
             font-size: 14px;
+            font-weight: normal;
+            color: #808080;
+            margin-left: 6px;
+        }
+
+        /* Canvas area: positioned by PanelLayout to the largest free rect */
+        #canvas-container {
+            position: fixed;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        /* Draggable, resizable key preview panel (no border) */
+        #panel {
+            position: fixed;
+            cursor: grab;
+            touch-action: none;
+        }
+
+        #panel.settling {
+            transition: left 0.2s ease, top 0.2s ease;
+        }
+
+        #panel.dragging {
+            cursor: grabbing;
+        }
+
+        #panelInner {
+            box-sizing: border-box;
+            width: 192px;
+            height: 148px;
+            padding: 10px;
+            transform-origin: top left;
         }
 
         /*
@@ -71,10 +123,11 @@
             padding: 0;
         }
 
-        #toolbar #keypad button.pressed {
+        #keypad button.pressed {
             background-color: #c0c0c0;
             color: #101010;
             border-color: #ffffff;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.45);
         }
 
         #keyUp    { grid-area: 1 / 2; }
@@ -87,35 +140,81 @@
         #keyAlt   { grid-area: 3 / 2; }
         #keyNav   { grid-area: 3 / 3; }
 
-        #canvas-container {
+        #resizeHandle {
+            position: absolute;
+            right: 0;
+            bottom: 0;
+            width: 16px;
+            height: 16px;
+            cursor: nwse-resize;
+            color: #808080;
+            opacity: 0.6;
+        }
+
+        #resizeHandle:hover {
+            opacity: 1;
+        }
+
+        #resizeHandle svg {
+            display: block;
+        }
+
+        .label {
+            font-size: 80%;
+            opacity: 0.6;
+        }
+
+        /* Always stuck to the bottom of the window */
+        #helpLegend {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: var(--legend-h);
+            box-sizing: border-box;
+            padding: 0 10px;
             display: flex;
-            justify-content: center;
             align-items: center;
-            height: 100vh;
+            gap: 4px;
+            color: white;
+            font-size: 14px;
+            background-color: #202020;
         }
     </style>
 </head>
 
 <body>
-    <div id="toolbar">
+    <div id="connectView">
+        <h1>mirrorUI<small id="version"></small></h1>
         <button id="connectButton">Connect</button>
-        <div id="keypad">
-            <button id="keyUp" title="W - Up">W<br>Up</button>
-            <button id="keyLeft" title="A - Left">A<br>Left</button>
-            <button id="keyDown" title="S - Down">S<br>Down</button>
-            <button id="keyRight" title="D - Right">D<br>Right</button>
-            <button id="keyEdit" title="T - Edit">T<br>Edit</button>
-            <button id="keyPlay" title="R - Play">R<br>Play</button>
-            <button id="keyEnter" title="G - Enter">G<br>Enter</button>
-            <button id="keyAlt" title="C - Alt">C<br>Alt</button>
-            <button id="keyNav" title="V - Nav">V<br>Nav</button>
-        </div>
-        <div id="helpLegend"><b>Help</b>: +/- zoom</div>
     </div>
 
-    <div id="canvas-container">
+    <div id="canvas-container" hidden>
         <canvas></canvas>
     </div>
+
+    <div id="panel" hidden>
+        <div id="panelInner">
+            <div id="keypad">
+                <button id="keyUp" title="W - Up">Up<br><span class="label">W</span></button>
+                <button id="keyLeft" title="A - Left">Left<br><span class="label">A</span></button>
+                <button id="keyDown" title="S - Down">Down<br><span class="label">S</span></button>
+                <button id="keyRight" title="D - Right">Right<br><span class="label">D</span></button>
+                <button id="keyEdit" title="T - Edit">Edit<br><span class="label">T</span></button>
+                <button id="keyPlay" title="R - Play">Play<br><span class="label">R</span></button>
+                <button id="keyEnter" title="G - Enter">Enter<br><span class="label">G</span></button>
+                <button id="keyAlt" title="C - Alt">Alt<br><span class="label">C</span></button>
+                <button id="keyNav" title="V - Nav">Nav<br><span class="label">V</span></button>
+            </div>
+        </div>
+        <div id="resizeHandle" title="Drag to resize">
+            <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                <path d="M14 5 L5 14 M14 10 L10 14"/>
+            </svg>
+        </div>
+    </div>
+
+    <div id="helpLegend"><b>Help</b>: +/- zoom</div>
 
     <script type="module" src="/src/main.ts"></script>
 </body>

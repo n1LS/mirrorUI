@@ -12,6 +12,8 @@ import { Protocol } from "./protocol";
 import { Renderer } from "./renderer";
 import { Serial } from "./serial";
 import { Key, KeyState } from "./types";
+import { PanelLayout } from "./layout";
+import pkg from "../package.json";
 import atlasSrc0 from "./assets/font_light.png";
 import atlasSrc1 from "./assets/font_bold.png";
 import atlasSrc2 from "./assets/font_graphics.png";
@@ -46,11 +48,40 @@ const protocol =
 const serial = new Serial();
 
 const connectButton = document.getElementById("connectButton") as HTMLButtonElement;
+const connectView = document.getElementById("connectView")!;
+const canvasContainer = document.getElementById("canvas-container")!;
+const panel = document.getElementById("panel")!;
 
-connectButton.addEventListener("click", async () =>{
-    await serial.connect(data => protocol.push(data));
-    connectButton.textContent = "Connected";
+document.getElementById("version")!.textContent = `v${pkg.version}`;
+
+const layout = new PanelLayout(
+    panel,
+    document.getElementById("panelInner")!,
+    document.getElementById("resizeHandle")!,
+    canvasContainer,
+    document.getElementById("helpLegend")!,
+    () => renderer.applyScale());
+
+// Connected: hide the connect screen, show canvas + key preview.
+// Disconnected: back to the centered connect screen.
+function showConnected(connected: boolean) {
+    connectView.hidden = connected;
+    canvasContainer.hidden = !connected;
+    panel.hidden = !connected;
+    connectButton.disabled = false;
+    if (connected) layout.refresh();
+}
+
+connectButton.addEventListener("click", async () => {
     connectButton.disabled = true;
+    try {
+        await serial.connect(data => protocol.push(data), () => showConnected(false));
+        showConnected(true);
+    } catch (e) {
+        // e.g. the port picker was cancelled
+        console.warn("connect failed", e);
+        connectButton.disabled = false;
+    }
 });
 
 // Key mapping for keyboard shortcuts
@@ -119,9 +150,25 @@ const keyButtonIds: { [key in Key]: string } = {
     [Key.Enter]: "keyEnter"
 };
 
+// Raw key code reported by the device -> keypad button that should light up.
+// The device's key codes don't line up with the Key enum, so remap them here.
+const highlightMap: { [code: number]: Key } = {
+    0: Key.Left,
+    1: Key.Down,
+    2: Key.Right,
+    3: Key.Up,
+    4: Key.Alt,
+    5: Key.Edit,
+    6: Key.Enter,
+    7: Key.Nav,
+    8: Key.Play
+};
+
 // Highlight keypad buttons according to the key states reported by the device
 screen.onKeyStateChange = (key, state) => {
-    const btn = document.getElementById(keyButtonIds[key]);
+    const target = highlightMap[key];
+    if (target === undefined) return;
+    const btn = document.getElementById(keyButtonIds[target]);
     btn?.classList.toggle("pressed", state === KeyState.Down);
 };
 
@@ -135,6 +182,7 @@ setupKeyButton("keyPlay", Key.Play);
 setupKeyButton("keyEdit", Key.Edit);
 setupKeyButton("keyEnter", Key.Enter);
 
+renderer.setScaleMode("fit");
 attachRendererHotkeys(renderer);
 
 function frame() {

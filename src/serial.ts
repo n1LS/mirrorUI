@@ -11,20 +11,44 @@ export class Serial
     private port: SerialPort | null = null;
     private writer: WritableStreamDefaultWriter<Uint8Array> | null = null;
 
-    public async connect(onData: (data: Uint8Array) => void): Promise<void> {
-        this.port = await navigator.serial.requestPort();
-        await this.port.open({ baudRate: 115200 });
-        
-        const reader = this.port.readable!.getReader();
-        this.writer = this.port.writable!.getWriter();
+    public async connect(
+        onData: (data: Uint8Array) => void,
+        onDisconnect?: () => void): Promise<void> {
+        const port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 115200 });
 
-        // Read loop
+        this.port = port;
+        const reader = port.readable!.getReader();
+        this.writer = port.writable!.getWriter();
+
+        let disconnected = false;
+        const handleDisconnect = () => {
+            if (disconnected) return;
+            disconnected = true;
+            navigator.serial.removeEventListener("disconnect", onPortDisconnect);
+            try { reader.releaseLock(); } catch { /* still reading */ }
+            try { this.writer?.releaseLock(); } catch { /* pending write */ }
+            this.writer = null;
+            port.close().catch(() => { /* already gone */ });
+            if (this.port === port) this.port = null;
+            onDisconnect?.();
+        };
+
+        const onPortDisconnect = (e: Event) => {
+            if ((e as Event & { target: unknown }).target === port) handleDisconnect();
+        };
+        navigator.serial.addEventListener("disconnect", onPortDisconnect);
+
+        // Read loop - ends when the device goes away
         (async () => {
-            while (true) {
-                const result = await reader.read();
-                if (result.done) break;
-                if (result.value) onData(result.value);
-            }
+            try {
+                while (true) {
+                    const result = await reader.read();
+                    if (result.done) break;
+                    if (result.value) onData(result.value);
+                }
+            } catch { /* device unplugged / read error */ }
+            handleDisconnect();
         })();
     }
 
@@ -37,6 +61,7 @@ export class Serial
 
     public async close(): Promise<void> {
         this.writer?.releaseLock();
+        this.writer = null;
         if (this.port) {
             await this.port.close();
             this.port = null;
