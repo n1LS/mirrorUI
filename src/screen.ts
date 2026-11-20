@@ -64,6 +64,10 @@ export class MirrorScreen
         this.pendingRects.push({ x, y, w, h, color });
     }
 
+    public markAllDirty() {
+        this.dirty.fill(true);
+    }
+
     public setKeyState(key: Key, state: KeyState) {
         if (this.keyStates.get(key) === state) return;
 

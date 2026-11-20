@@ -94,7 +94,12 @@ const keyMap: { [key: string]: Key } = {
     "v": Key.Nav,
     "r": Key.Play,
     "t": Key.Edit,
-    "g": Key.Enter
+    "g": Key.Enter,
+    "arrowup": Key.Up,
+    "arrowleft": Key.Left,
+    "arrowdown": Key.Down,
+    "arrowright": Key.Right,
+    " ": Key.Play
 };
 
 // Track active keys for keyup handling

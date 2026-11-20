@@ -85,6 +85,7 @@ export class Protocol
         }
 
         this.renderer.createTintedAtlases();
+        this.screen.markAllDirty();
         this.buffer.splice(0, packetSize);
 
         return true;
