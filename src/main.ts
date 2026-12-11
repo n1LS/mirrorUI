@@ -11,6 +11,7 @@ import { Palette } from "./palette";
 import { Protocol } from "./protocol";
 import { Renderer } from "./renderer";
 import { Serial } from "./serial";
+import { AudioMonitor } from "./audio";
 import { Key, KeyState } from "./types";
 import { PanelLayout } from "./layout";
 import pkg from "../package.json";
@@ -62,6 +63,64 @@ const layout = new PanelLayout(
     document.getElementById("helpLegend")!,
     () => renderer.applyScale());
 
+// Audio monitoring of the device's hardware audio input
+const audio = new AudioMonitor();
+const audioControls = document.getElementById("audioControls")!;
+const audioMute = document.getElementById("audioMute") as HTMLButtonElement;
+const audioVolume = document.getElementById("audioVolume") as HTMLInputElement;
+const audioDevice = document.getElementById("audioDevice") as HTMLSelectElement;
+const audioMeterBar = document.getElementById("audioMeterBar")!;
+const audioStatus = document.getElementById("audioStatus")!;
+
+audioVolume.value = String(audio.volume);
+
+function updateMuteButton() {
+    audioMute.textContent = audio.muted ? "🔇" : "🔊";
+}
+
+function toggleMute() {
+    audio.setMuted(!audio.muted);
+    updateMuteButton();
+}
+
+updateMuteButton();
+
+// The audio controls only make sense while connected and the copingTracker's input is present.
+let serialConnected = false;
+let audioPresent = false;
+
+function updateAudioVisibility() {
+    audioControls.hidden = !(serialConnected && audioPresent);
+}
+
+audio.onDevicesChanged = (devices, selectedId) => {
+    audioDevice.replaceChildren(...devices.map(d => {
+        const opt = document.createElement("option");
+        opt.value = d.deviceId;
+        opt.textContent = d.label;
+        return opt;
+    }));
+    if (devices.some(d => d.deviceId === selectedId)) audioDevice.value = selectedId;
+    audioPresent = devices.length > 0;
+    updateAudioVisibility();
+};
+
+audio.onStateChanged = (_running, error) => {
+    audioStatus.textContent = error ?? "";
+    audioStatus.title = error ?? "";
+};
+
+audioMute.addEventListener("click", toggleMute);
+audioVolume.addEventListener("input", () => audio.setVolume(audioVolume.valueAsNumber));
+audioDevice.addEventListener("change", () => {
+    void audio.selectDevice(audioDevice.value);
+    audioDevice.blur(); // keep keyboard shortcuts working
+});
+
+window.addEventListener("keydown", (e) => {
+    if (e.key.toLowerCase() === "m" && !e.repeat && !audioControls.hidden) toggleMute();
+});
+
 // Connected: hide the connect screen, show canvas + key preview.
 // Disconnected: back to the centered connect screen.
 function showConnected(connected: boolean) {
@@ -69,7 +128,10 @@ function showConnected(connected: boolean) {
     canvasContainer.hidden = !connected;
     panel.hidden = !connected;
     connectButton.disabled = false;
+    serialConnected = connected;
+    updateAudioVisibility();
     if (connected) layout.refresh();
+    else audio.stop();
 }
 
 connectButton.addEventListener("click", async () => {
@@ -77,6 +139,9 @@ connectButton.addEventListener("click", async () => {
     try {
         await serial.connect(data => protocol.push(data), () => showConnected(false));
         showConnected(true);
+        // Still inside the click's user activation, so audio is allowed to start.
+        // Audio problems must never prevent the screen mirror from working.
+        void audio.start();
     } catch (e) {
         // e.g. the port picker was cancelled
         console.warn("connect failed", e);
@@ -192,6 +257,7 @@ attachRendererHotkeys(renderer);
 
 function frame() {
     renderer.render();
+    audioMeterBar.style.width = `${Math.round(audio.getLevel() * 100)}%`;
     requestAnimationFrame(frame);
 }
 

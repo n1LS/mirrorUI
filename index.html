@@ -181,6 +181,50 @@
             font-size: 14px;
             background-color: #202020;
         }
+
+        #audioControls {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+        }
+
+        #audioControls button {
+            padding: 0 6px;
+            height: 22px;
+            font-size: 12px;
+            border-radius: 2px;
+        }
+
+        #audioControls input[type="range"] {
+            width: 80px;
+        }
+
+        #audioControls select {
+            max-width: 180px;
+            height: 22px;
+            background-color: #101010;
+            color: #fff;
+            border: 1px solid #303030;
+        }
+
+        #audioMeter {
+            width: 80px;
+            height: 8px;
+            background-color: #101010;
+            border: 1px solid #303030;
+        }
+
+        #audioMeterBar {
+            width: 0;
+            height: 100%;
+            background-color: #40c040;
+        }
+
+        #audioStatus {
+            color: #e08080;
+        }
     </style>
 </head>
 
@@ -215,7 +259,16 @@
         </div>
     </div>
 
-    <div id="helpLegend"><b>Help</b>: +/- zoom</div>
+    <div id="helpLegend">
+        <span><b>Help</b>: +/- zoom</span>
+        <div id="audioControls" hidden>
+            <button id="audioMute" title="Mute / unmute audio monitor (M)">🔊</button>
+            <input id="audioVolume" type="range" min="0" max="1" step="0.01" title="Monitor volume">
+            <div id="audioMeter" title="Input level"><div id="audioMeterBar"></div></div>
+            <select id="audioDevice" title="Audio input device"></select>
+            <span id="audioStatus"></span>
+        </div>
+    </div>
 
     <script type="module" src="/src/main.ts"></script>
 </body>
